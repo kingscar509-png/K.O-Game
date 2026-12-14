@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101b1a">
+<title>K.O. — KARIBA | Prototype mobile</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102321;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 5px #10201dcc}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.brand{font-weight:900;letter-spacing:2px;font-size:20px}.sub{font-size:10px;letter-spacing:2px;color:#d5e6d8}
+.panel{background:#10201dbb;border:1px solid #ffffff30;border-radius:12px;padding:8px 11px;backdrop-filter:blur(5px);font-size:12px}
+.health{width:125px;height:7px;border-radius:9px;background:#ffffff40;margin-top:5px;overflow:hidden}.health i{display:block;width:100%;height:100%;background:#7de09a}
+.objective{position:absolute;top:72px;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.controls{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-end}
+.stick{width:116px;height:116px;border-radius:50%;border:2px solid #ffffff65;background:#152b2a77;position:relative;pointer-events:auto;touch-action:none}
+.knob{position:absolute;width:48px;height:48px;border-radius:50%;left:32px;top:32px;background:#eaf5e8cc;border:2px solid white;box-shadow:0 3px 10px #0008}
+.actions{display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
+.action{border:1px solid #ffffff80;background:#152b2acc;color:white;border-radius:50%;width:68px;height:68px;font-weight:800;font-size:11px;touch-action:none}
+.action.run{width:78px;height:78px;background:#b5d9a6;color:#14251d;border:0}
+.hint{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;white-space:nowrap;opacity:.85}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c1bc9,#071c1beF);padding:24px}
+.card{max-width:360px;text-align:center;background:#172d29;border:1px solid #ffffff30;border-radius:20px;padding:25px 22px;box-shadow:0 15px 50px #0008}
+.card h1{font-size:42px;letter-spacing:5px;margin:0}.card p{line-height:1.5;color:#d5e3db;font-size:14px}
+#play{background:#c5e6b5;border:0;color:#14251d;border-radius:12px;padding:14px 28px;font-weight:900;font-size:15px}
+#status{position:absolute;right:14px;top:76px}
+@media(orientation:portrait){.objective{top:100px}.hint{bottom:150px}.stick{width:100px;height:100px}.knob{left:26px;top:26px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top"><div><div class="brand">K.O.</div><div class="sub">KARIBA · TEST DE DÉPLACEMENT</div></div><div class="panel">SANTÉ<div class="health"><i></i></div></div></div>
+ <div class="objective panel">OBJECTIF : Rejoindre le point de sauvetage</div>
+ <div id="status" class="panel">ZONE : PLAGE NORD</div>
+ <div class="hint">Joystick : se déplacer · Maintenir COURSE pour courir</div>
+ <div class="controls">
+  <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+  <div class="actions"><button class="action" id="jump">SAUT</button><button class="action run" id="run">COURSE</button></div>
+ </div>
+</div>
+<div id="start"><div class="card"><h1>K.O.</h1><div class="sub">KARIBA · PREMIÈRE PRÉVISUALISATION</div><p>Explore une petite portion de l'île. Cette démo sert à tester les commandes tactiles et le déplacement du personnage.</p><button id="play">COMMENCER</button><p style="font-size:11px">Prototype navigateur — pas encore la version Unity.</p></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const stick=document.getElementById('stick'),knob=document.getElementById('knob'),runBtn=document.getElementById('run');
+let W=0,H=0,dpr=1,active=false,joy={x:0,y:0},running=false,jump=0,cam={x:0,y:0};
+const player={x:0,y:0,z:0,face:0};
+const world={w:1800,h:1400};
+const trees=[];
+let seed=9231;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+for(let i=0;i<95;i++){let x=rand()*world.w-world.w/2,y=rand()*world.h-world.h/2;if(Math.abs(x)<160&&Math.abs(y)<150)continue;trees.push({x,y,s:.7+rand()*.8,p:rand()})}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function drawTree(x,y,s){ellipse(x+5*s,y+9*s,16*s,8*s,'#102b20aa');ctx.fillStyle='#75543a';ctx.fillRect(x-3*s,y-3*s,6*s,19*s);ellipse(x,y-7*s,18*s,15*s,'#1e5636');ellipse(x-8*s,y-12*s,10*s,10*s,'#34764a');ellipse(x+8*s,y-14*s,10*s,10*s,'#438354')}
+function drawWorld(){
+ ctx.fillStyle='#267b83';ctx.fillRect(0,0,W,H);
+ // beach/island oval
+ ctx.save();ctx.translate(W/2-cam.x*.72,H/2-cam.y*.72);ctx.scale(1,.72);
+ ellipse(0,0,world.w*.57,world.h*.57,'#d9c18b');ellipse(0,0,world.w*.535,world.h*.535,'#759b58');
+ // darker interior and paths
+ ellipse(-180,-120,420,300,'#64894d');ellipse(260,170,350,270,'#527b48');
+ ctx.restore();
+ ctx.save();ctx.translate(W/2-cam.x,H/2-cam.y);
+ // sandy track
+ ctx.strokeStyle='#c6aa75';ctx.lineWidth=34;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-650,270);ctx.quadraticCurveTo(-260,20,0,160);ctx.quadraticCurveTo(300,320,650,-180);ctx.stroke();
+ // rocks and trees
+ trees.slice().sort((a,b)=>a.y-b.y).forEach(t=>drawTree(t.x,t.y,t.s));
+ // rescue hut
+ ctx.fillStyle='#d7c9a6';ctx.fillRect(245,-180,92,62);ctx.fillStyle='#754a37';ctx.beginPath();ctx.moveTo(230,-180);ctx.lineTo(290,-225);ctx.lineTo(350,-180);ctx.fill();
+ ctx.fillStyle='#f6e5b2';ctx.font='bold 13px system-ui';ctx.fillText('POSTE DE SECOURS',225,-236);
+ // marker
+ let mx=390,my=-330;ctx.strokeStyle='#ffe66d';ctx.lineWidth=4;ctx.beginPath();ctx.arc(mx,my,15+Math.sin(Date.now()/250)*4,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe66d';ctx.beginPath();ctx.moveTo(mx,my-32);ctx.lineTo(mx-8,my-18);ctx.lineTo(mx+8,my-18);ctx.fill();
+ // player shadow/body
+ ellipse(player.x,player.y+11,15,8,'#10201b99');
+ ctx.save();ctx.translate(player.x,player.y-jump);ctx.rotate(player.face);
+ ellipse(0,0,11,15,'#d6a77d');ctx.fillStyle='#253a45';ctx.beginPath();ctx.ellipse(0,7,12,16,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d2d7d1';ctx.fillRect(-8,1,16,5);ellipse(0,-8,9,9,'#bd8d68');ctx.fillStyle='#344c37';ctx.fillRect(-8,-14,16,5);ctx.restore();
+ ctx.restore();
+}
+function frame(){
+ requestAnimationFrame(frame);if(!active){drawWorld();return}
+ const speed=running?3.25:1.75;
+ const dx=joy.x,dy=joy.y;
+ player.x+=dx*speed;player.y+=dy*speed;
+ if(Math.abs(dx)+Math.abs(dy)>.05)player.face=Math.atan2(dx,-dy);
+ if(jump>0)jump=Math.max(0,jump-1);
+ cam.x+=(player.x-cam.x)*.08;cam.y+=(player.y-cam.y)*.08;
+ drawWorld();
+}
+frame();
+function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=38;if(l>max){dx=dx/l*max;dy=dy/l*max}joy.x=dx/max;joy.y=dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
+function resetJoy(){joy={x:0,y:0};knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);setJoy(e)});
+stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))setJoy(e)});
+stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+runBtn.addEventListener('pointerdown',e=>{running=true;runBtn.setPointerCapture(e.pointerId)});
+runBtn.addEventListener('pointerup',()=>running=false);runBtn.addEventListener('pointercancel',()=>running=false);
+document.getElementById('jump').addEventListener('pointerdown',()=>{jump=16});
+document.getElementById('play').addEventListener('click',()=>{document.getElementById('start').style.display='none';active=true});
+addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')joy.y=-1;if(e.key==='ArrowDown'||e.key==='s')joy.y=1;if(e.key==='ArrowLeft'||e.key==='a')joy.x=-1;if(e.key==='ArrowRight'||e.key==='d')joy.x=1;if(e.key==='Shift')running=true});
+addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown','w','s'].includes(e.key))joy.y=0;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))joy.x=0;if(e.key==='Shift')running=false});
+})();
+</script>
+</body></html>
