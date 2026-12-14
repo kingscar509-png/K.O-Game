@@ -92,7 +92,7 @@ function updatePlayer(dt){
  const speed=running?10:5.3;
  // Joystick moves the character relative to the fixed camera heading.
  const forwardX=Math.sin(cameraYaw),forwardZ=Math.cos(cameraYaw);
- const rightX=Math.cos(cameraYaw),rightZ=-Math.sin(cameraYaw);
+ const rightX=-Math.cos(cameraYaw),rightZ=Math.sin(cameraYaw);
  move.set(rightX*ix+forwardX*(-iy),0,rightZ*ix+forwardZ*(-iy));
  if(move.lengthSq()>.001){move.normalize();player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z)}
  player.position.x=clamp(player.position.x,-48,48);player.position.z=clamp(player.position.z,-43,43);
