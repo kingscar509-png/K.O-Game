@@ -78,14 +78,35 @@ const player=new THREE.Group();player.position.set(-31,1.35,22);scene.add(player
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,3,7),mat(0x263e49));body.position.y=1.15;player.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),mat(0xb98562));head.position.y=2.05;player.add(head);
 const pack=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.32),mat(0x435b3d));pack.position.set(0,1.3,-.48);player.add(pack);
+// Équipement de terrain : gilet, poches, sangles, ceinture et détails du visage.
+const vest=new THREE.Mesh(new THREE.BoxGeometry(.91,.9,.58),mat(0x344d3c));vest.position.set(0,1.25,.015);player.add(vest);
+const vestFront=new THREE.Mesh(new THREE.BoxGeometry(.72,.72,.045),mat(0x536b48));vestFront.position.set(0,1.25,.315);player.add(vestFront);
+const pouchMat=mat(0x263b31);
+for(const side of [-1,1]){
+ const pouch=new THREE.Mesh(new THREE.BoxGeometry(.24,.28,.12),pouchMat);pouch.position.set(side*.27,1.02,.36);player.add(pouch);
+ const strap=new THREE.Mesh(new THREE.BoxGeometry(.13,.9,.09),mat(0x8a7952));strap.position.set(side*.34,1.34,-.02);player.add(strap);
+}
+const belt=new THREE.Mesh(new THREE.BoxGeometry(.98,.14,.64),mat(0x242d29));belt.position.y=.86;player.add(belt);
+const buckle=new THREE.Mesh(new THREE.BoxGeometry(.18,.13,.07),mat(0xc3a65e));buckle.position.set(0,.86,.35);player.add(buckle);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.22,7),mat(0x9c694e));neck.position.y=1.86;player.add(neck);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.385,8,6,0,Math.PI*2,0,Math.PI*.48),mat(0x202421));hair.position.set(0,2.17,-.015);player.add(hair);
+const eyeMat=mat(0x171b18);
+for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),eyeMat);eye.position.set(side*.13,2.07,.345);player.add(eye)}
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),mat(0x9c694e));nose.position.set(0,2.0,.38);player.add(nose);
 // Articulations simples pour animer le personnage sans charger le téléphone.
 const legPivots=[],armPivots=[];
 for(const side of [-1,1]){
  const legPivot=new THREE.Group();legPivot.position.set(side*.23,.78,0);player.add(legPivot);
- const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.72,6),mat(0x344a3e));leg.position.y=-.36;legPivot.add(leg);legPivots.push(legPivot);
+ const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.72,6),mat(0x344a3e));leg.position.y=-.36;legPivot.add(leg);
+ const knee=new THREE.Mesh(new THREE.BoxGeometry(.29,.2,.12),mat(0x59664c));knee.position.set(0,-.43,.12);legPivot.add(knee);
+ const boot=new THREE.Mesh(new THREE.BoxGeometry(.34,.2,.52),mat(0x252b28));boot.position.set(0,-.72,.12);legPivot.add(boot);
+ legPivots.push(legPivot);
  const armPivot=new THREE.Group();armPivot.position.set(side*.57,1.65,0);player.add(armPivot);
  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.68,6),mat(0x263e49));arm.position.y=-.34;armPivot.add(arm);
- const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),mat(0xb98562));hand.position.y=-.7;armPivot.add(hand);armPivots.push(armPivot);
+ const hand=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),mat(0x9c694e));hand.position.y=-.7;armPivot.add(hand);
+ const glove=new THREE.Mesh(new THREE.SphereGeometry(.145,6,5),mat(0x29352e));glove.position.y=-.77;armPivot.add(glove);
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.2,7,6),mat(0x536b48));shoulder.position.y=-.08;armPivot.add(shoulder);
+ armPivots.push(armPivot);
 }
 let active=false,running=false,jumpVelocity=0,vertical=0,firstPerson=false,walkPhase=0;
 const input={x:0,y:0,keys:{}},clock=new THREE.Clock(),cameraTarget=new THREE.Vector3(),move=new THREE.Vector3(),camOffset=new THREE.Vector3();
