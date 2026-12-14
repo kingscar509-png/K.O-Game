@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#101b1a">
-<title>K.O. — KARIBA | Prototype mobile</title>
+<meta name="theme-color" content="#102321">
+<title>K.O. — KARIBA | Prototype 3D</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102321;touch-action:none}
-canvas{display:block;width:100%;height:100%;touch-action:none}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#102321;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 5px #10201dcc}
 .top{position:absolute;top:max(12px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .brand{font-weight:900;letter-spacing:2px;font-size:20px}.sub{font-size:10px;letter-spacing:2px;color:#d5e6d8}
@@ -16,93 +17,183 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .health{width:125px;height:7px;border-radius:9px;background:#ffffff40;margin-top:5px;overflow:hidden}.health i{display:block;width:100%;height:100%;background:#7de09a}
 .objective{position:absolute;top:72px;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
 .controls{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-end}
-.stick{width:116px;height:116px;border-radius:50%;border:2px solid #ffffff65;background:#152b2a77;position:relative;pointer-events:auto;touch-action:none}
-.knob{position:absolute;width:48px;height:48px;border-radius:50%;left:32px;top:32px;background:#eaf5e8cc;border:2px solid white;box-shadow:0 3px 10px #0008}
-.actions{display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
-.action{border:1px solid #ffffff80;background:#152b2acc;color:white;border-radius:50%;width:68px;height:68px;font-weight:800;font-size:11px;touch-action:none}
-.action.run{width:78px;height:78px;background:#b5d9a6;color:#14251d;border:0}
-.hint{position:absolute;bottom:150px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;white-space:nowrap;opacity:.85}
-#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c1bc9,#071c1beF);padding:24px}
+.stick{width:112px;height:112px;border-radius:50%;border:2px solid #ffffff65;background:#152b2a77;position:relative;pointer-events:auto;touch-action:none}
+.knob{position:absolute;width:46px;height:46px;border-radius:50%;left:31px;top:31px;background:#eaf5e8cc;border:2px solid white;box-shadow:0 3px 10px #0008}
+.actions{display:flex;gap:10px;align-items:flex-end;pointer-events:auto}
+.action{border:1px solid #ffffff80;background:#152b2acc;color:white;border-radius:50%;width:64px;height:64px;font-weight:800;font-size:10px;touch-action:none}
+.action.run{width:74px;height:74px;background:#b5d9a6;color:#14251d;border:0}
+.action.view{width:56px;height:56px}
+.hint{position:absolute;bottom:142px;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;white-space:nowrap;opacity:.9}
+#start{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071c1bc9,#071c1bef);padding:24px}
 .card{max-width:360px;text-align:center;background:#172d29;border:1px solid #ffffff30;border-radius:20px;padding:25px 22px;box-shadow:0 15px 50px #0008}
 .card h1{font-size:42px;letter-spacing:5px;margin:0}.card p{line-height:1.5;color:#d5e3db;font-size:14px}
 #play{background:#c5e6b5;border:0;color:#14251d;border-radius:12px;padding:14px 28px;font-weight:900;font-size:15px}
 #status{position:absolute;right:14px;top:76px}
-@media(orientation:portrait){#rotate{display:flex}.objective{top:100px}.hint{bottom:150px}.stick{width:100px;height:100px}.knob{left:26px;top:26px}}\n#rotate{display:none;position:fixed;inset:0;z-index:20;background:#081b19;color:white;align-items:center;justify-content:center;text-align:center;padding:28px}\n#rotate .message{max-width:320px}#rotate strong{display:block;font-size:22px;margin:12px 0}#rotate span{font-size:44px}
+#rotate{display:none;position:fixed;inset:0;z-index:20;background:#081b19;color:white;align-items:center;justify-content:center;text-align:center;padding:28px}
+#rotate .message{max-width:320px}#rotate strong{display:block;font-size:22px;margin:12px 0}#rotate span{font-size:44px}
+@media(orientation:portrait){#rotate{display:flex}.objective{top:100px}.hint{bottom:145px}.stick{width:100px;height:100px}.knob{left:26px;top:26px}}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 </head>
 <body>
-<canvas id="game"></canvas>
+<div id="game"></div>
 <div id="hud">
- <div class="top"><div><div class="brand">K.O.</div><div class="sub">KARIBA · TEST DE DÉPLACEMENT</div></div><div class="panel">SANTÉ<div class="health"><i></i></div></div></div>
- <div class="objective panel">OBJECTIF : Rejoindre le point de sauvetage</div>
+ <div class="top"><div><div class="brand">K.O.</div><div class="sub">KARIBA · PROTOTYPE 3D</div></div><div class="panel">SANTÉ<div class="health"><i></i></div></div></div>
+ <div class="objective panel">OBJECTIF : Rejoindre le poste de secours</div>
  <div id="status" class="panel">ZONE : PLAGE NORD</div>
- <div class="hint">Joystick : se déplacer · Maintenir COURSE pour courir</div>
+ <div class="hint">Joystick : déplacement · COURSE : maintenir · VUE : changer de caméra</div>
  <div class="controls">
   <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
-  <div class="actions"><button class="action" id="jump">SAUT</button><button class="action run" id="run">COURSE</button></div>
+  <div class="actions"><button class="action view" id="view">VUE</button><button class="action" id="jump">SAUT</button><button class="action run" id="run">COURSE</button></div>
  </div>
 </div>
-<div id="start"><div class="card"><h1>K.O.</h1><div class="sub">KARIBA · PREMIÈRE PRÉVISUALISATION</div><p>Explore une petite portion de l'île. Cette démo sert à tester les commandes tactiles et le déplacement du personnage.</p><button id="play">COMMENCER</button><p style="font-size:11px">Prototype navigateur — pas encore la version Unity.</p></div></div>
-<script>
-(()=>{
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
-const stick=document.getElementById('stick'),knob=document.getElementById('knob'),runBtn=document.getElementById('run');
-let W=0,H=0,dpr=1,active=false,joy={x:0,y:0},running=false,jump=0,cam={x:0,y:0};
-const player={x:0,y:0,z:0,face:0};
-const world={w:1800,h:1400};
-const trees=[];
+<div id="rotate"><div class="message"><span>↻</span><strong>Tourne ton téléphone</strong>Le jeu K.O. se joue en mode paysage.</div></div>
+<div id="start"><div class="card"><h1>K.O.</h1><div class="sub">KARIBA · PREMIER ENVIRONNEMENT 3D</div><p>Découvre la première zone de l'île. Déplace ton personnage, cours, saute et change de caméra.</p><button id="play">COMMENCER</button><p style="font-size:11px">Prototype 3D navigateur · Optimisé pour mobile</p></div></div>
+<script type="module">
+import * as THREE from 'three';
+
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x83c5d0);
+scene.fog=new THREE.Fog(0x83c5d0,42,115);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdaf4ff,0x53613d,2.0));
+const sun=new THREE.DirectionalLight(0xffedc5,2.0);
+sun.position.set(-25,40,18);scene.add(sun);
+
+const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+const waterMat=mat(0x287f91),sandMat=mat(0xd9c28e),grassMat=mat(0x6d9653);
+const darkGrass=mat(0x557b45),woodMat=mat(0x76513a),leafMats=[mat(0x28613c),mat(0x36764a),mat(0x438653)];
+const rockMat=mat(0x77796d),roofMat=mat(0x754a37),wallMat=mat(0xe0d2ae);
+const water=new THREE.Mesh(new THREE.CircleGeometry(100,64),waterMat);
+water.rotation.x=-Math.PI/2;water.position.y=-.45;water.scale.set(1.5,1.5,1.5);scene.add(water);
+const island=new THREE.Mesh(new THREE.CylinderGeometry(43,46,2.4,64),sandMat);
+island.position.y=-.1;island.scale.set(1.45,1,1.2);scene.add(island);
+const land=new THREE.Mesh(new THREE.CylinderGeometry(39,41,1.2,64),grassMat);
+land.position.y=.65;land.scale.set(1.45,1,1.2);scene.add(land);
+const inner=new THREE.Mesh(new THREE.CircleGeometry(34,64),darkGrass);
+inner.rotation.x=-Math.PI/2;inner.position.set(-4,1.28,-3);inner.scale.set(1.35,1,1.05);scene.add(inner);
+
+// A sandy path leads from the beach toward the rescue hut.
+const pathPoints=[new THREE.Vector3(-42,1.28,19),new THREE.Vector3(-23,1.29,10),new THREE.Vector3(-5,1.3,14),new THREE.Vector3(12,1.3,5),new THREE.Vector3(28,1.3,-12)];
+const path=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pathPoints),48,2.1,8,false),sandMat);
+scene.add(path);
+
+function addTree(x,z,s=1){
+ const group=new THREE.Group();group.position.set(x,1.2,z);group.scale.setScalar(s);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,2.5,7),woodMat);trunk.position.y=1.2;group.add(trunk);
+ for(let i=0;i<3;i++){const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35-i*.12,8,7),leafMats[i]);crown.position.set((i-1)*.48,2.65+(i%2)*.35,(i%2)*.28);crown.scale.set(1,.85,1);group.add(crown)}
+ scene.add(group);
+}
 let seed=9231;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
-for(let i=0;i<95;i++){let x=rand()*world.w-world.w/2,y=rand()*world.h-world.h/2;if(Math.abs(x)<160&&Math.abs(y)<150)continue;trees.push({x,y,s:.7+rand()*.8,p:rand()})}
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener('resize',resize);resize();
-function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
-function drawTree(x,y,s){ellipse(x+5*s,y+9*s,16*s,8*s,'#102b20aa');ctx.fillStyle='#75543a';ctx.fillRect(x-3*s,y-3*s,6*s,19*s);ellipse(x,y-7*s,18*s,15*s,'#1e5636');ellipse(x-8*s,y-12*s,10*s,10*s,'#34764a');ellipse(x+8*s,y-14*s,10*s,10*s,'#438354')}
-function drawWorld(){
- ctx.fillStyle='#267b83';ctx.fillRect(0,0,W,H);
- // beach/island oval
- ctx.save();ctx.translate(W/2-cam.x*.72,H/2-cam.y*.72);ctx.scale(1,.72);
- ellipse(0,0,world.w*.57,world.h*.57,'#d9c18b');ellipse(0,0,world.w*.535,world.h*.535,'#759b58');
- // darker interior and paths
- ellipse(-180,-120,420,300,'#64894d');ellipse(260,170,350,270,'#527b48');
- ctx.restore();
- ctx.save();ctx.translate(W/2-cam.x,H/2-cam.y);
- // sandy track
- ctx.strokeStyle='#c6aa75';ctx.lineWidth=34;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-650,270);ctx.quadraticCurveTo(-260,20,0,160);ctx.quadraticCurveTo(300,320,650,-180);ctx.stroke();
- // rocks and trees
- trees.slice().sort((a,b)=>a.y-b.y).forEach(t=>drawTree(t.x,t.y,t.s));
- // rescue hut
- ctx.fillStyle='#d7c9a6';ctx.fillRect(245,-180,92,62);ctx.fillStyle='#754a37';ctx.beginPath();ctx.moveTo(230,-180);ctx.lineTo(290,-225);ctx.lineTo(350,-180);ctx.fill();
- ctx.fillStyle='#f6e5b2';ctx.font='bold 13px system-ui';ctx.fillText('POSTE DE SECOURS',225,-236);
- // marker
- let mx=390,my=-330;ctx.strokeStyle='#ffe66d';ctx.lineWidth=4;ctx.beginPath();ctx.arc(mx,my,15+Math.sin(Date.now()/250)*4,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe66d';ctx.beginPath();ctx.moveTo(mx,my-32);ctx.lineTo(mx-8,my-18);ctx.lineTo(mx+8,my-18);ctx.fill();
- // player shadow/body
- ellipse(player.x,player.y+11,15,8,'#10201b99');
- ctx.save();ctx.translate(player.x,player.y-jump);ctx.rotate(player.face);
- ellipse(0,0,11,15,'#d6a77d');ctx.fillStyle='#253a45';ctx.beginPath();ctx.ellipse(0,7,12,16,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d2d7d1';ctx.fillRect(-8,1,16,5);ellipse(0,-8,9,9,'#bd8d68');ctx.fillStyle='#344c37';ctx.fillRect(-8,-14,16,5);ctx.restore();
- ctx.restore();
+for(let i=0;i<65;i++){
+ const angle=rand()*Math.PI*2,r=17+rand()*29,x=Math.cos(angle)*r*1.2,z=Math.sin(angle)*r*.95;
+ if(Math.hypot(x-22,z+12)<10||Math.hypot(x+3,z-1)<6)continue;
+ addTree(x,z,.7+rand()*.55);
 }
-function frame(){
- requestAnimationFrame(frame);if(!active){drawWorld();return}
- const speed=running?3.25:1.75;
- const dx=joy.x,dy=joy.y;
- player.x+=dx*speed;player.y+=dy*speed;
- if(Math.abs(dx)+Math.abs(dy)>.05)player.face=Math.atan2(dx,-dy);
- if(jump>0)jump=Math.max(0,jump-1);
- cam.x+=(player.x-cam.x)*.08;cam.y+=(player.y-cam.y)*.08;
- drawWorld();
+for(let i=0;i<18;i++){
+ const a=rand()*Math.PI*2,r=18+rand()*22;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+rand()*.9,0),rockMat);
+ rock.position.set(Math.cos(a)*r*1.2,1.1,Math.sin(a)*r);rock.scale.y=.65;scene.add(rock);
 }
-frame();
-function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=38;if(l>max){dx=dx/l*max;dy=dy/l*max}joy.x=dx/max;joy.y=dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
-function resetJoy(){joy={x:0,y:0};knob.style.transform='translate(0,0)'}
+
+// Small rescue station: simple geometry keeps the scene light.
+const hut=new THREE.Group();hut.position.set(23,1.3,-12);
+const base=new THREE.Mesh(new THREE.BoxGeometry(8,4.2,6),wallMat);base.position.y=2.1;hut.add(base);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(6.1,3.2,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.y=5.7;hut.add(roof);
+const door=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.7,.15),woodMat);door.position.set(0,1.35,3.08);hut.add(door);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(5.8,.8,.18),mat(0x315c4a));sign.position.set(0,3.55,3.12);hut.add(sign);
+scene.add(hut);
+
+const marker=new THREE.Group();marker.position.set(29,1.4,-20);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.12,8,24),mat(0xffdf63));ring.rotation.x=Math.PI/2;marker.add(ring);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4,6),new THREE.MeshBasicMaterial({color:0xffdf63,transparent:true,opacity:.45}));beam.position.y=2;marker.add(beam);scene.add(marker);
+
+// Character built from low-poly shapes.
+const player=new THREE.Group();player.position.set(-31,1.35,22);scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,3,7),mat(0x263e49));body.position.y=1.15;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,8,7),mat(0xb98562));head.position.y=2.05;player.add(head);
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.72,.9,.32),mat(0x435b3d));pack.position.set(0,1.3,-.48);player.add(pack);
+const legMat=mat(0x344a3e);
+for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.16,.18,.72,6),legMat);leg.position.set(side*.23,.42,0);player.add(leg)}
+
+let active=false,running=false,jumpVelocity=0,vertical=0,firstPerson=false;
+const input={x:0,y:0,keys:{}};
+const clock=new THREE.Clock();
+const cameraTarget=new THREE.Vector3();
+const forward=new THREE.Vector3(),right=new THREE.Vector3(),move=new THREE.Vector3();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35))}
+addEventListener('resize',resize);
+
+function updatePlayer(dt){
+ let ix=input.x,iy=input.y;
+ if(input.keys.ArrowLeft||input.keys.a)ix=-1;if(input.keys.ArrowRight||input.keys.d)ix=1;
+ if(input.keys.ArrowUp||input.keys.w)iy=-1;if(input.keys.ArrowDown||input.keys.s)iy=1;
+ const length=Math.hypot(ix,iy);if(length>1){ix/=length;iy/=length}
+ const speed=running?10:5.3;
+ // Movement follows the camera's horizontal direction.
+ camera.getWorldDirection(forward);forward.y=0;forward.normalize();
+ right.crossVectors(forward,new THREE.Vector3(0,1,0)).normalize().negate();
+ move.set(0,0,0).addScaledVector(right,ix).addScaledVector(forward,-iy);
+ if(move.lengthSq()>.001){
+   move.normalize();player.position.addScaledVector(move,speed*dt);
+   player.rotation.y=Math.atan2(move.x,move.z);
+ }
+ player.position.x=clamp(player.position.x,-48,48);
+ player.position.z=clamp(player.position.z,-43,43);
+ // A simple jump arc.
+ if(vertical>0||jumpVelocity>0){vertical+=jumpVelocity*dt;jumpVelocity-=22*dt;if(vertical<0){vertical=0;jumpVelocity=0}}
+ player.position.y=1.35+vertical;
+ const desired=new THREE.Vector3();
+ if(firstPerson){
+   desired.set(player.position.x,player.position.y+2.15,player.position.z);
+   camera.position.lerp(desired,1-Math.pow(.001,dt));
+   cameraTarget.copy(desired).add(new THREE.Vector3(Math.sin(player.rotation.y)*12,0,Math.cos(player.rotation.y)*12));
+ }else{
+   desired.set(player.position.x-mathSin(player.rotation.y)*8,player.position.y+5.2,player.position.z-mathCos(player.rotation.y)*8);
+   camera.position.lerp(desired,1-Math.pow(.001,dt));
+   cameraTarget.set(player.position.x,player.position.y+1.3,player.position.z);
+ }
+ camera.lookAt(cameraTarget);
+}
+function mathSin(v){return Math.sin(v)}function mathCos(v){return Math.cos(v)}
+
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(active){
+   updatePlayer(dt);
+   marker.rotation.y+=dt*.7;marker.position.y=1.4+Math.sin(clock.elapsedTime*2)*.18;
+ }
+ renderer.render(scene,camera);
+}
+camera.position.set(-38,8,31);camera.lookAt(player.position);animate();
+
+const stick=document.getElementById('stick'),knob=document.getElementById('knob'),runBtn=document.getElementById('run');
+function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),max=35;if(l>max){dx=dx/l*max;dy=dy/l*max}input.x=dx/max;input.y=dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
+function resetJoy(){input.x=0;input.y=0;knob.style.transform='translate(0,0)'}
 stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);setJoy(e)});
 stick.addEventListener('pointermove',e=>{if(stick.hasPointerCapture(e.pointerId))setJoy(e)});
 stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
 runBtn.addEventListener('pointerdown',e=>{running=true;runBtn.setPointerCapture(e.pointerId)});
 runBtn.addEventListener('pointerup',()=>running=false);runBtn.addEventListener('pointercancel',()=>running=false);
-document.getElementById('jump').addEventListener('pointerdown',()=>{jump=16});
-document.getElementById('play').addEventListener('click',async()=>{try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}document.getElementById('start').style.display='none';active=true});
-addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')joy.y=-1;if(e.key==='ArrowDown'||e.key==='s')joy.y=1;if(e.key==='ArrowLeft'||e.key==='a')joy.x=-1;if(e.key==='ArrowRight'||e.key==='d')joy.x=1;if(e.key==='Shift')running=true});
-addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown','w','s'].includes(e.key))joy.y=0;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))joy.x=0;if(e.key==='Shift')running=false});
-})();
+document.getElementById('jump').addEventListener('pointerdown',()=>{if(vertical===0)jumpVelocity=8.5});
+document.getElementById('view').addEventListener('click',()=>{firstPerson=!firstPerson;document.getElementById('view').textContent=firstPerson?'3e':'VUE'});
+document.getElementById('play').addEventListener('click',async()=>{
+ try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape')}catch(e){}
+ document.getElementById('start').style.display='none';active=true;
+});
+addEventListener('keydown',e=>{input.keys[e.key]=true;if(e.key==='Shift')running=true;if(e.key===' '&&vertical===0)jumpVelocity=8.5});
+addEventListener('keyup',e=>{input.keys[e.key]=false;if(e.key==='Shift')running=false});
 </script>
-</body></html>
+</body>
+</html>
