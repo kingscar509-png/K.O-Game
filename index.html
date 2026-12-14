@@ -27,7 +27,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .card h1{font-size:42px;letter-spacing:5px;margin:0}.card p{line-height:1.5;color:#d5e3db;font-size:14px}
 #play{background:#c5e6b5;border:0;color:#14251d;border-radius:12px;padding:14px 28px;font-weight:900;font-size:15px}
 #status{position:absolute;right:14px;top:76px}
-@media(orientation:portrait){.objective{top:100px}.hint{bottom:150px}.stick{width:100px;height:100px}.knob{left:26px;top:26px}}
+@media(orientation:portrait){#rotate{display:flex}.objective{top:100px}.hint{bottom:150px}.stick{width:100px;height:100px}.knob{left:26px;top:26px}}\n#rotate{display:none;position:fixed;inset:0;z-index:20;background:#081b19;color:white;align-items:center;justify-content:center;text-align:center;padding:28px}\n#rotate .message{max-width:320px}#rotate strong{display:block;font-size:22px;margin:12px 0}#rotate span{font-size:44px}
 </style>
 </head>
 <body>
@@ -100,7 +100,7 @@ stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercanc
 runBtn.addEventListener('pointerdown',e=>{running=true;runBtn.setPointerCapture(e.pointerId)});
 runBtn.addEventListener('pointerup',()=>running=false);runBtn.addEventListener('pointercancel',()=>running=false);
 document.getElementById('jump').addEventListener('pointerdown',()=>{jump=16});
-document.getElementById('play').addEventListener('click',()=>{document.getElementById('start').style.display='none';active=true});
+document.getElementById('play').addEventListener('click',async()=>{try{if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}document.getElementById('start').style.display='none';active=true});
 addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')joy.y=-1;if(e.key==='ArrowDown'||e.key==='s')joy.y=1;if(e.key==='ArrowLeft'||e.key==='a')joy.x=-1;if(e.key==='ArrowRight'||e.key==='d')joy.x=1;if(e.key==='Shift')running=true});
 addEventListener('keyup',e=>{if(['ArrowUp','ArrowDown','w','s'].includes(e.key))joy.y=0;if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))joy.x=0;if(e.key==='Shift')running=false});
 })();
