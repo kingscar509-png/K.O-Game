@@ -61,14 +61,16 @@ const land=new THREE.Mesh(new THREE.CylinderGeometry(39,41,1.2,48),grass);land.p
 const inner=new THREE.Mesh(new THREE.CircleGeometry(34,48),mat(0x557b45));inner.rotation.x=-Math.PI/2;inner.position.set(-4,1.28,-3);inner.scale.set(1.35,1,1.05);scene.add(inner);
 const pts=[[-42,1.28,19],[-23,1.29,10],[-5,1.3,14],[12,1.3,5],[28,1.3,-12]].map(p=>new THREE.Vector3(...p));
 scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),40,2.1,7,false),sand));
-function tree(x,z,s){const g=new THREE.Group();g.position.set(x,1.2,z);g.scale.setScalar(s);const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,2.5,7),wood);t.position.y=1.2;g.add(t);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,7),leaves[i]);c.position.set((i-1)*.48,2.65+(i%2)*.35,(i%2)*.28);c.scale.y=.85;g.add(c)}scene.add(g)}
+const obstacleCircles=[];
+function tree(x,z,s){const g=new THREE.Group();g.position.set(x,1.2,z);g.scale.setScalar(s);obstacleCircles.push({x,z,r:.62*s});const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,2.5,7),wood);t.position.y=1.2;g.add(t);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.SphereGeometry(1.3,8,7),leaves[i]);c.position.set((i-1)*.48,2.65+(i%2)*.35,(i%2)*.28);c.scale.y=.85;g.add(c)}scene.add(g)}
 let seed=9231;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 for(let i=0;i<65;i++){const a=rand()*Math.PI*2,r=17+rand()*29,x=Math.cos(a)*r*1.2,z=Math.sin(a)*r*.95;if(Math.hypot(x-22,z+12)<10||Math.hypot(x+3,z-1)<6)continue;tree(x,z,.7+rand()*.55)}
-for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=18+rand()*22,o=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+rand()*.9,0),mat(0x77796d));o.position.set(Math.cos(a)*r*1.2,1.1,Math.sin(a)*r);o.scale.y=.65;scene.add(o)}
+for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=18+rand()*22,size=.5+rand()*.9,x=Math.cos(a)*r*1.2,z=Math.sin(a)*r,o=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),mat(0x77796d));o.position.set(x,1.1,z);o.scale.y=.65;scene.add(o);obstacleCircles.push({x,z,r:size+.42})}
 const hut=new THREE.Group();hut.position.set(23,1.3,-12);
 const base=new THREE.Mesh(new THREE.BoxGeometry(8,4.2,6),mat(0xe0d2ae));base.position.y=2.1;hut.add(base);
 const roof=new THREE.Mesh(new THREE.ConeGeometry(6.1,3.2,4),mat(0x754a37));roof.rotation.y=Math.PI/4;roof.position.y=5.7;hut.add(roof);
 const door=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.7,.15),wood);door.position.set(0,1.35,3.08);hut.add(door);scene.add(hut);
+const hutCollider={x:23,z:-12,halfX:4.45,halfZ:3.45};
 const marker=new THREE.Group();marker.position.set(29,1.4,-20);
 const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.12,8,24),mat(0xffdf63));ring.rotation.x=Math.PI/2;marker.add(ring);
 const beam=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,4,6),new THREE.MeshBasicMaterial({color:0xffdf63,transparent:true,opacity:.45}));beam.position.y=2;marker.add(beam);scene.add(marker);
@@ -103,7 +105,24 @@ function updatePlayer(dt){
  const rightX=-Math.cos(cameraYaw),rightZ=Math.sin(cameraYaw);
  move.set(rightX*ix+forwardX*(-iy),0,rightZ*ix+forwardZ*(-iy));
  const moving=move.lengthSq()>.001;
- if(moving){move.normalize();player.position.addScaledVector(move,speed*dt);player.rotation.y=Math.atan2(move.x,move.z)}
+ if(moving){
+   move.normalize();
+   const nextX=player.position.x+move.x*speed*dt,nextZ=player.position.z+move.z*speed*dt;
+   const insideIsland=(nextX*nextX)/(54*54)+(nextZ*nextZ)/(45*45)<.94;
+   const hitsTreeOrRock=obstacleCircles.some(o=>Math.hypot(nextX-o.x,nextZ-o.z)<o.r+.48);
+   const nearX=clamp(nextX,hutCollider.x-hutCollider.halfX,hutCollider.x+hutCollider.halfX);
+   const nearZ=clamp(nextZ,hutCollider.z-hutCollider.halfZ,hutCollider.z+hutCollider.halfZ);
+   const hitsHut=Math.hypot(nextX-nearX,nextZ-nearZ)<.62;
+   if(insideIsland&&!hitsTreeOrRock&&!hitsHut){player.position.x=nextX;player.position.z=nextZ}
+   else if(insideIsland&&!hitsHut){
+     // Glissement le long d'un obstacle au lieu de bloquer tout le joystick.
+     const clearX=!obstacleCircles.some(o=>Math.hypot(nextX-o.x,player.position.z-o.z)<o.r+.48);
+     const clearZ=!obstacleCircles.some(o=>Math.hypot(player.position.x-o.x,nextZ-o.z)<o.r+.48);
+     if(clearX){player.position.x=nextX}
+     if(clearZ){player.position.z=nextZ}
+   }
+   player.rotation.y=Math.atan2(move.x,move.z);
+ }
  // Marche/course : bras et jambes alternent; arrêt : retour progressif au repos.
  const animSpeed=moving?(running?13:8):0;
  if(moving)walkPhase+=dt*animSpeed;
@@ -114,8 +133,15 @@ function updatePlayer(dt){
  armPivots[1].rotation.x=THREE.MathUtils.damp(armPivots[1].rotation.x,swing*.8,12,dt);
  body.position.y=1.15+(moving?Math.abs(Math.sin(walkPhase*2))*.045:Math.sin(clock.elapsedTime*2)*.018);
  head.position.y=2.05+(moving?Math.abs(Math.sin(walkPhase*2))*.035:Math.sin(clock.elapsedTime*2)*.012);
- player.position.x=clamp(player.position.x,-48,48);player.position.z=clamp(player.position.z,-43,43);
- if(vertical>0||jumpVelocity>0){vertical+=jumpVelocity*dt;jumpVelocity-=22*dt;if(vertical<0){vertical=0;jumpVelocity=0}}
+ player.position.x=clamp(player.position.x,-52,52);player.position.z=clamp(player.position.z,-43,43);
+ const airborne=vertical>0||jumpVelocity>0;
+ if(airborne){vertical+=jumpVelocity*dt;jumpVelocity-=22*dt;if(vertical<0){vertical=0;jumpVelocity=0}}
+ const jumpBlend=airborne?Math.min(vertical/.55,1):0;
+ body.rotation.x=THREE.MathUtils.damp(body.rotation.x,-.16*jumpBlend,10,dt);
+ armPivots[0].rotation.x=THREE.MathUtils.damp(armPivots[0].rotation.x,airborne?-.9:-swing*.8,10,dt);
+ armPivots[1].rotation.x=THREE.MathUtils.damp(armPivots[1].rotation.x,airborne?-.9:swing*.8,10,dt);
+ legPivots[0].rotation.x=THREE.MathUtils.damp(legPivots[0].rotation.x,airborne?-.45:swing,10,dt);
+ legPivots[1].rotation.x=THREE.MathUtils.damp(legPivots[1].rotation.x,airborne?.55:-swing,10,dt);
  player.position.y=1.35+vertical;
  if(firstPerson){
    camera.position.set(player.position.x,player.position.y+2.05,player.position.z);
